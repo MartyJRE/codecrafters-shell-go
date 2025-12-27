@@ -1,13 +1,15 @@
 package shell
 
 import (
+	"bufio"
 	"fmt"
+	"os"
 
 	"github.com/codecrafters-io/shell-starter-go/app/ptr"
 )
 
 type Shell struct {
-	prompt *string
+	prompt string
 }
 
 type Options struct {
@@ -28,10 +30,31 @@ func CreateShell(options *Options) Shell {
 	}
 
 	return Shell{
-		prompt: options.Prompt,
+		prompt: *options.Prompt,
 	}
 }
 
-func (shell *Shell) Display() string {
-	return fmt.Sprintf("%s", *shell.prompt)
+func (shell *Shell) HandleCommand(command string) {
+	switch command {
+	default:
+		fmt.Printf("%s: command not found\n", command)
+	}
+}
+
+func (shell *Shell) Run() {
+	fmt.Printf("%s", shell.prompt)
+	command, commandError := bufio.NewReader(os.Stdin).ReadString('\n')
+	if commandError != nil {
+		shell.UnhandledError(1, commandError)
+	}
+	shell.HandleCommand(command[:len(command)-1])
+}
+
+func (shell *Shell) UnhandledError(code int, err error) {
+	fmt.Fprintf(os.Stderr, "Unhandled error: %s\n", err)
+	os.Exit(code)
+}
+
+func (shell *Shell) ShouldExit() bool {
+	return false
 }
