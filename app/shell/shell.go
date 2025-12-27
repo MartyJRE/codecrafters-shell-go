@@ -3,7 +3,9 @@ package shell
 import (
 	"bufio"
 	"fmt"
+	"log"
 	"os"
+	"os/exec"
 	"strings"
 
 	"github.com/codecrafters-io/shell-starter-go/app/ptr"
@@ -12,6 +14,7 @@ import (
 type Shell struct {
 	prompt string
 	exit   bool
+	cwd    string
 	paths  []string
 }
 
@@ -35,10 +38,16 @@ func CreateShell(options *Options) Shell {
 	path := os.Getenv("PATH")
 	paths := strings.Split(path, ":")
 
+	cwd, cwdErr := os.Getwd()
+	if cwdErr != nil {
+		log.Fatalf("Failed to get current working directory: %s", cwdErr)
+	}
+
 	return Shell{
 		prompt: *options.Prompt,
 		exit:   false,
 		paths:  paths,
+		cwd:    cwd,
 	}
 }
 
@@ -48,10 +57,24 @@ const (
 	builtInType = "type"
 )
 
+func (shell *Shell) findExecutable(executable string) (string, error) {
+	for _, path := range append(shell.paths, shell.cwd) {
+		stat, statErr := os.Stat(path + "/" + executable)
+		if statErr != nil {
+			continue
+		}
+		if stat.Mode()&0111 != 0 {
+			return fmt.Sprintf("%s/%s", path, executable), nil
+		}
+	}
+	return "", fmt.Errorf("%s is not executable", executable)
+}
+
 func (shell *Shell) handleCommand(command string) {
 	commandParts := strings.Split(command, " ")
+	realCommand := commandParts[0]
 	arguments := commandParts[1:]
-	switch commandParts[0] {
+	switch realCommand {
 	// built-ins
 	case builtInExit:
 		{
@@ -73,16 +96,10 @@ func (shell *Shell) handleCommand(command string) {
 			if ok {
 				fmt.Printf("%s is a shell builtin\n", subCommand)
 			} else {
-				for _, path := range shell.paths {
-					stat, statErr := os.Stat(path + "/" + subCommand)
-					if statErr != nil {
-						//shell.unhandledError(1, statErr)
-						continue
-					}
-					if stat.Mode()&0111 != 0 {
-						fmt.Printf("%[1]s is %[2]s/%[1]s\n", subCommand, path)
-						return
-					}
+				executableSubCommand, executableSubCommandErr := shell.findExecutable(subCommand)
+				if executableSubCommandErr == nil {
+					fmt.Printf("%s is %s\n", subCommand, executableSubCommand)
+					return
 				}
 				fmt.Printf("%s: not found\n", subCommand)
 			}
@@ -90,6 +107,19 @@ func (shell *Shell) handleCommand(command string) {
 	// not found
 	default:
 		{
+			executable, executableErr := shell.findExecutable(realCommand)
+			if executableErr == nil {
+				cmd := exec.Command(executable)
+				cmd.Args = append([]string{realCommand}, arguments...)
+				cmd.Stdin = os.Stdin
+				cmd.Stdout = os.Stdout
+				cmd.Stderr = os.Stderr
+				execErr := cmd.Run()
+				if execErr != nil {
+					shell.unhandledError(1, execErr)
+				}
+				return
+			}
 			fmt.Printf("%s: command not found\n", command)
 		}
 	}
