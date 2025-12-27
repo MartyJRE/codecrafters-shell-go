@@ -10,6 +10,7 @@ import (
 
 type Shell struct {
 	prompt string
+	exit   bool
 }
 
 type Options struct {
@@ -31,13 +32,24 @@ func CreateShell(options *Options) Shell {
 
 	return Shell{
 		prompt: *options.Prompt,
+		exit:   false,
 	}
 }
 
 func (shell *Shell) HandleCommand(command string) {
 	switch command {
+	// built-ins
+	case "exit":
+		{
+			shell.exit = true
+			return
+		}
+	// not found
 	default:
-		fmt.Printf("%s: command not found\n", command)
+		{
+			fmt.Printf("%s: command not found\n", command)
+			return
+		}
 	}
 }
 
@@ -56,5 +68,5 @@ func (shell *Shell) UnhandledError(code int, err error) {
 }
 
 func (shell *Shell) ShouldExit() bool {
-	return false
+	return shell.exit
 }
