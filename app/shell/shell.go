@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/codecrafters-io/shell-starter-go/app/ptr"
 )
@@ -37,11 +38,18 @@ func CreateShell(options *Options) Shell {
 }
 
 func (shell *Shell) HandleCommand(command string) {
-	switch command {
+	commandParts := strings.Split(command, " ")
+	arguments := commandParts[1:]
+	switch commandParts[0] {
 	// built-ins
 	case "exit":
 		{
 			shell.exit = true
+			return
+		}
+	case "echo":
+		{
+			fmt.Println(strings.Join(arguments, " "))
 			return
 		}
 	// not found
