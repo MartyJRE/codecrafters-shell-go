@@ -54,11 +54,12 @@ func CreateShell(options *Options) Shell {
 }
 
 const (
-	builtInExit = "exit"
-	builtInEcho = "echo"
-	builtInType = "type"
-	builtInPwd  = "pwd"
-	builtInCd   = "cd"
+	builtInExit    = "exit"
+	builtInEcho    = "echo"
+	builtInType    = "type"
+	builtInPwd     = "pwd"
+	builtInCd      = "cd"
+	builtInHistory = "history"
 )
 
 func (shell *Shell) findExecutable(executable string) (string, error) {
@@ -126,11 +127,12 @@ func (shell *Shell) handleCommand(command string) {
 		{
 			subCommand := arguments[0]
 			builtIns := map[string]string{
-				builtInExit: builtInExit,
-				builtInEcho: builtInEcho,
-				builtInType: builtInType,
-				builtInPwd:  builtInPwd,
-				builtInCd:   builtInCd,
+				builtInExit:    builtInExit,
+				builtInEcho:    builtInEcho,
+				builtInType:    builtInType,
+				builtInPwd:     builtInPwd,
+				builtInCd:      builtInCd,
+				builtInHistory: builtInHistory,
 			}
 			_, ok := builtIns[subCommand]
 			if ok {
@@ -166,6 +168,10 @@ func (shell *Shell) handleCommand(command string) {
 				shell.unhandledError(1, cwdErr)
 			}
 			shell.cwd = cwd
+		}
+	case builtInHistory:
+		{
+			fmt.Println("history not implemented yet")
 		}
 	// not found
 	default:
