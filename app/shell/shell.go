@@ -55,6 +55,7 @@ const (
 	builtInExit = "exit"
 	builtInEcho = "echo"
 	builtInType = "type"
+	builtInPwd  = "pwd"
 )
 
 func (shell *Shell) findExecutable(executable string) (string, error) {
@@ -91,6 +92,7 @@ func (shell *Shell) handleCommand(command string) {
 				builtInExit: builtInExit,
 				builtInEcho: builtInEcho,
 				builtInType: builtInType,
+				builtInPwd:  builtInPwd,
 			}
 			_, ok := builtIns[subCommand]
 			if ok {
@@ -103,6 +105,11 @@ func (shell *Shell) handleCommand(command string) {
 				}
 				fmt.Printf("%s: not found\n", subCommand)
 			}
+		}
+	case builtInPwd:
+		{
+			fmt.Println(shell.cwd)
+			return
 		}
 	// not found
 	default:
