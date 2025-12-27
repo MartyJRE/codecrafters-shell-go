@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 
 	"github.com/codecrafters-io/shell-starter-go/app/ptr"
@@ -26,9 +27,10 @@ type Options struct {
 }
 
 func CreateShell(options *Options) Shell {
+	file, _ := os.CreateTemp(".", "history")
 	defaultOptions := Options{
 		Prompt:      ptr.String("$ "),
-		HistoryPath: ptr.String("history.txt"),
+		HistoryPath: ptr.String(file.Name()),
 	}
 
 	if options == nil {
@@ -127,17 +129,27 @@ func (shell *Shell) writeHistory(command string) {
 	file.WriteString(command + "\n")
 }
 
-func (shell *Shell) printHistory() {
+func (shell *Shell) printHistory(lastLines *int) {
 	file, fileErr := os.Open(shell.historyPath)
 	if fileErr != nil {
 		shell.unhandledError(1, fileErr)
 	}
 	defer file.Close()
-	scanner := bufio.NewScanner(file)
-	idx := 1
-	for scanner.Scan() {
-		fmt.Printf("\t%d\t%s\n", idx, scanner.Text())
-		idx++
+	reader := bufio.NewReader(file)
+	lines := make([]string, 0)
+	for {
+		line, err := reader.ReadString('\n')
+		if err != nil {
+			break
+		}
+		line = line[:len(line)-1]
+		lines = append(lines, line)
+	}
+	for idx, line := range lines {
+		if lastLines != nil && idx < len(lines)-*lastLines {
+			continue
+		}
+		fmt.Printf("\t%d\t%s\n", idx+1, line)
 	}
 }
 
@@ -202,7 +214,15 @@ func (shell *Shell) handleCommand(command string) {
 		}
 	case builtInHistory:
 		{
-			shell.printHistory()
+			var lastLines *int
+			if len(arguments) > 0 {
+				i, err := strconv.Atoi(arguments[0])
+				if err != nil {
+					shell.unhandledError(1, err)
+				}
+				lastLines = ptr.Int(i)
+			}
+			shell.printHistory(lastLines)
 		}
 	// not found
 	default:
