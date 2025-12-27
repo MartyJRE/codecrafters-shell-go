@@ -12,6 +12,7 @@ import (
 type Shell struct {
 	prompt string
 	exit   bool
+	paths  []string
 }
 
 type Options struct {
@@ -31,9 +32,13 @@ func CreateShell(options *Options) Shell {
 		options.Prompt = defaultOptions.Prompt
 	}
 
+	path := os.Getenv("PATH")
+	paths := strings.Split(path, ":")
+
 	return Shell{
 		prompt: *options.Prompt,
 		exit:   false,
+		paths:  paths,
 	}
 }
 
@@ -68,6 +73,17 @@ func (shell *Shell) handleCommand(command string) {
 			if ok {
 				fmt.Printf("%s is a shell builtin\n", subCommand)
 			} else {
+				for _, path := range shell.paths {
+					stat, statErr := os.Stat(path + "/" + subCommand)
+					if statErr != nil {
+						//shell.unhandledError(1, statErr)
+						continue
+					}
+					if stat.Mode()&0111 != 0 {
+						fmt.Printf("%[1]s is %[2]s/%[1]s\n", subCommand, path)
+						return
+					}
+				}
 				fmt.Printf("%s: not found\n", subCommand)
 			}
 		}
@@ -83,12 +99,12 @@ func (shell *Shell) Run() {
 	fmt.Printf("%s", shell.prompt)
 	command, commandError := bufio.NewReader(os.Stdin).ReadString('\n')
 	if commandError != nil {
-		shell.UnhandledError(1, commandError)
+		shell.unhandledError(1, commandError)
 	}
 	shell.handleCommand(command[:len(command)-1])
 }
 
-func (shell *Shell) UnhandledError(code int, err error) {
+func (shell *Shell) unhandledError(code int, err error) {
 	fmt.Fprintf(os.Stderr, "Unhandled error: %s\n", err)
 	os.Exit(code)
 }
