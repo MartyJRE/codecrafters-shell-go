@@ -15,6 +15,7 @@ type Shell struct {
 	prompt string
 	exit   bool
 	cwd    string
+	home   string
 	paths  []string
 }
 
@@ -47,6 +48,7 @@ func CreateShell(options *Options) Shell {
 		prompt: *options.Prompt,
 		exit:   false,
 		paths:  paths,
+		home:   os.Getenv("HOME"),
 		cwd:    cwd,
 	}
 }
@@ -114,6 +116,9 @@ func (shell *Shell) handleCommand(command string) {
 		}
 	case builtInCd:
 		{
+			if arguments[0] == "~" {
+				arguments[0] = shell.home
+			}
 			_, statErr := os.Stat(arguments[0])
 			if statErr != nil /* || !stat.IsDir()*/ {
 				fmt.Printf("cd: %s: No such file or directory\n", arguments[0])
