@@ -37,26 +37,44 @@ func CreateShell(options *Options) Shell {
 	}
 }
 
-func (shell *Shell) HandleCommand(command string) {
+const (
+	builtInExit = "exit"
+	builtInEcho = "echo"
+	builtInType = "type"
+)
+
+func (shell *Shell) handleCommand(command string) {
 	commandParts := strings.Split(command, " ")
 	arguments := commandParts[1:]
 	switch commandParts[0] {
 	// built-ins
-	case "exit":
+	case builtInExit:
 		{
 			shell.exit = true
-			return
 		}
-	case "echo":
+	case builtInEcho:
 		{
 			fmt.Println(strings.Join(arguments, " "))
-			return
+		}
+	case builtInType:
+		{
+			subCommand := arguments[0]
+			builtIns := map[string]string{
+				builtInExit: builtInExit,
+				builtInEcho: builtInEcho,
+				builtInType: builtInType,
+			}
+			_, ok := builtIns[subCommand]
+			if ok {
+				fmt.Printf("%s is a shell builtin\n", subCommand)
+			} else {
+				fmt.Printf("%s: not found\n", subCommand)
+			}
 		}
 	// not found
 	default:
 		{
 			fmt.Printf("%s: command not found\n", command)
-			return
 		}
 	}
 }
@@ -67,7 +85,7 @@ func (shell *Shell) Run() {
 	if commandError != nil {
 		shell.UnhandledError(1, commandError)
 	}
-	shell.HandleCommand(command[:len(command)-1])
+	shell.handleCommand(command[:len(command)-1])
 }
 
 func (shell *Shell) UnhandledError(code int, err error) {
