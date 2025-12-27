@@ -78,12 +78,17 @@ func (shell *Shell) parseArguments(command string) (string, []string) {
 	var args []string
 	var currentArg strings.Builder
 	inQuotes := false
+	quoteChar := byte(0)
 
 	for i := 0; i < len(command); i++ {
 		char := command[i]
 
-		if char == '\'' {
-			inQuotes = !inQuotes
+		if (char == '\'' || char == '"') && !inQuotes {
+			inQuotes = true
+			quoteChar = char
+		} else if char == quoteChar && inQuotes {
+			inQuotes = false
+			quoteChar = 0
 		} else if char == ' ' && !inQuotes {
 			if currentArg.Len() > 0 {
 				args = append(args, currentArg.String())
