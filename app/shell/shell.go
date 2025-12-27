@@ -56,6 +56,7 @@ const (
 	builtInEcho = "echo"
 	builtInType = "type"
 	builtInPwd  = "pwd"
+	builtInCd   = "cd"
 )
 
 func (shell *Shell) findExecutable(executable string) (string, error) {
@@ -93,6 +94,7 @@ func (shell *Shell) handleCommand(command string) {
 				builtInEcho: builtInEcho,
 				builtInType: builtInType,
 				builtInPwd:  builtInPwd,
+				builtInCd:   builtInCd,
 			}
 			_, ok := builtIns[subCommand]
 			if ok {
@@ -109,7 +111,22 @@ func (shell *Shell) handleCommand(command string) {
 	case builtInPwd:
 		{
 			fmt.Println(shell.cwd)
-			return
+		}
+	case builtInCd:
+		{
+			_, statErr := os.Stat(arguments[0])
+			if statErr != nil /* || !stat.IsDir()*/ {
+				fmt.Printf("cd: %s: No such file or directory\n", arguments[0])
+				return
+			}
+			if err := os.Chdir(arguments[0]); err != nil {
+				shell.unhandledError(1, err)
+			}
+			cwd, cwdErr := os.Getwd()
+			if cwdErr != nil {
+				shell.unhandledError(1, cwdErr)
+			}
+			shell.cwd = cwd
 		}
 	// not found
 	default:
