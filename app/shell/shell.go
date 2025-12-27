@@ -12,20 +12,23 @@ import (
 )
 
 type Shell struct {
-	prompt string
-	exit   bool
-	cwd    string
-	home   string
-	paths  []string
+	prompt      string
+	exit        bool
+	cwd         string
+	home        string
+	paths       []string
+	historyPath string
 }
 
 type Options struct {
-	Prompt *string
+	Prompt      *string
+	HistoryPath *string
 }
 
 func CreateShell(options *Options) Shell {
 	defaultOptions := Options{
-		Prompt: ptr.String("$ "),
+		Prompt:      ptr.String("$ "),
+		HistoryPath: ptr.String("history.txt"),
 	}
 
 	if options == nil {
@@ -34,6 +37,9 @@ func CreateShell(options *Options) Shell {
 
 	if options.Prompt == nil {
 		options.Prompt = defaultOptions.Prompt
+	}
+	if options.HistoryPath == nil {
+		options.HistoryPath = defaultOptions.HistoryPath
 	}
 
 	path := os.Getenv("PATH")
@@ -45,11 +51,12 @@ func CreateShell(options *Options) Shell {
 	}
 
 	return Shell{
-		prompt: *options.Prompt,
-		exit:   false,
-		paths:  paths,
-		home:   os.Getenv("HOME"),
-		cwd:    cwd,
+		prompt:      *options.Prompt,
+		historyPath: *options.HistoryPath,
+		exit:        false,
+		paths:       paths,
+		home:        os.Getenv("HOME"),
+		cwd:         cwd,
 	}
 }
 
@@ -111,7 +118,31 @@ func (shell *Shell) parseArguments(command string) (string, []string) {
 	return args[0], args[1:]
 }
 
+func (shell *Shell) writeHistory(command string) {
+	file, fileErr := os.OpenFile(shell.historyPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	if fileErr != nil {
+		shell.unhandledError(1, fileErr)
+	}
+	defer file.Close()
+	file.WriteString(command + "\n")
+}
+
+func (shell *Shell) printHistory() {
+	file, fileErr := os.Open(shell.historyPath)
+	if fileErr != nil {
+		shell.unhandledError(1, fileErr)
+	}
+	defer file.Close()
+	scanner := bufio.NewScanner(file)
+	idx := 1
+	for scanner.Scan() {
+		fmt.Printf("\t%d\t%s\n", idx, scanner.Text())
+		idx++
+	}
+}
+
 func (shell *Shell) handleCommand(command string) {
+	shell.writeHistory(command)
 	realCommand, arguments := shell.parseArguments(command)
 	switch realCommand {
 	// built-ins
@@ -171,7 +202,7 @@ func (shell *Shell) handleCommand(command string) {
 		}
 	case builtInHistory:
 		{
-			fmt.Println("history not implemented yet")
+			shell.printHistory()
 		}
 	// not found
 	default:
