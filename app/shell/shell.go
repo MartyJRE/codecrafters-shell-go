@@ -74,10 +74,39 @@ func (shell *Shell) findExecutable(executable string) (string, error) {
 	return "", fmt.Errorf("%s is not executable", executable)
 }
 
+func (shell *Shell) parseArguments(command string) (string, []string) {
+	var args []string
+	var currentArg strings.Builder
+	inQuotes := false
+
+	for i := 0; i < len(command); i++ {
+		char := command[i]
+
+		if char == '\'' {
+			inQuotes = !inQuotes
+		} else if char == ' ' && !inQuotes {
+			if currentArg.Len() > 0 {
+				args = append(args, currentArg.String())
+				currentArg.Reset()
+			}
+		} else {
+			currentArg.WriteByte(char)
+		}
+	}
+
+	if currentArg.Len() > 0 {
+		args = append(args, currentArg.String())
+	}
+
+	if len(args) == 0 {
+		return "", []string{}
+	}
+
+	return args[0], args[1:]
+}
+
 func (shell *Shell) handleCommand(command string) {
-	commandParts := strings.Split(command, " ")
-	realCommand := commandParts[0]
-	arguments := commandParts[1:]
+	realCommand, arguments := shell.parseArguments(command)
 	switch realCommand {
 	// built-ins
 	case builtInExit:
